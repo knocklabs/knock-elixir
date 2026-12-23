@@ -90,7 +90,7 @@ defmodule Knock.UserTokensTest do
            }
   end
 
-  test "includes the write and message grants", %{jwk: jwk, pem: pem} do
+  test "includes the write, message and preference center grants", %{jwk: jwk, pem: pem} do
     grants = [
       UserTokens.build_grant(%{type: :tenant, id: "t1"}, [
         UserTokens.slack_channels_write(),
@@ -98,7 +98,8 @@ defmodule Knock.UserTokensTest do
       ]),
       UserTokens.build_grant(%{type: :user, id: "user_1"}, [
         UserTokens.user_message_read(),
-        UserTokens.user_message_update()
+        UserTokens.user_message_update(),
+        UserTokens.user_preference_center_read()
       ])
     ]
 
@@ -113,7 +114,8 @@ defmodule Knock.UserTokensTest do
              },
              "https://api.knock.app/v1/users/user_1" => %{
                "user/message_read" => [],
-               "user/message_update" => []
+               "user/message_update" => [],
+               "user/preference_center_read" => []
              }
            }
   end
