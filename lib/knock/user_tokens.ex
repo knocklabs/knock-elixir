@@ -130,13 +130,33 @@ defmodule Knock.UserTokens do
   @spec object_write() :: String.t()
   def object_write, do: "object/write"
 
+  @doc "Grant to read a user's feed. The newer name for `user_feed_read/0`"
+  @spec feed_read() :: String.t()
+  def feed_read, do: "feed/read"
+
+  @doc "Grant to update the status of items in a user's feed. The newer name for `user_feed_write/0`"
+  @spec feed_update() :: String.t()
+  def feed_update, do: "feed/update"
+
+  @doc "Grant to read a user's guides. The newer name for `user_guide_read/0`"
+  @spec guide_read() :: String.t()
+  def guide_read, do: "guide/read"
+
+  @doc "Grant to update the status of a user's guides. The newer name for `user_guide_write/0`"
+  @spec guide_update() :: String.t()
+  def guide_update, do: "guide/update"
+
   @doc "Grant to read a user's messages on every channel"
   @spec message_read() :: String.t()
   def message_read, do: "message/read"
 
-  @doc "Grant to update the status of a user's messages, and to delete them"
+  @doc "Grant to update the status of a user's messages"
   @spec message_update() :: String.t()
   def message_update, do: "message/update"
+
+  @doc "Grant to delete a user's messages"
+  @spec message_delete() :: String.t()
+  def message_delete, do: "message/delete"
 
   @doc "Grant to read the preference center config for a user"
   @spec preference_center_read() :: String.t()

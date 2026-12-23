@@ -99,6 +99,11 @@ defmodule Knock.UserTokensTest do
       UserTokens.build_grant(%{type: :user, id: "user_1"}, [
         UserTokens.message_read(),
         UserTokens.message_update(),
+        UserTokens.message_delete(),
+        UserTokens.feed_read(),
+        UserTokens.feed_update(),
+        UserTokens.guide_read(),
+        UserTokens.guide_update(),
         UserTokens.preference_center_read(),
         UserTokens.schedule_read()
       ])
@@ -116,6 +121,11 @@ defmodule Knock.UserTokensTest do
              "https://api.knock.app/v1/users/user_1" => %{
                "message/read" => [],
                "message/update" => [],
+               "message/delete" => [],
+               "feed/read" => [],
+               "feed/update" => [],
+               "guide/read" => [],
+               "guide/update" => [],
                "preference_center/read" => [],
                "schedule/read" => []
              }
