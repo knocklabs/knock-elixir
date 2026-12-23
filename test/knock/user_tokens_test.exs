@@ -24,6 +24,8 @@ defmodule Knock.UserTokensTest do
     assert claims["sub"] == "user_1"
     assert claims["exp"] - claims["iat"] == 3600
     refute Map.has_key?(claims, "grants")
+    refute Map.has_key?(claims, "grants_version")
+    refute Map.has_key?(claims, "explicit_grants")
     refute Map.has_key?(claims, "jti")
   end
 
@@ -86,6 +88,117 @@ defmodule Knock.UserTokensTest do
              "https://api.knock.app/v1/objects/$tenants/t1" => %{"ms_teams/channels_read" => []},
              "https://api.knock.app/v1/users/user_1" => %{"user/feed_read" => []}
            }
+  end
+
+  test "includes every new grant", %{jwk: jwk, pem: pem} do
+    grants = [
+      UserTokens.build_grant(%{type: :tenant, id: "t1"}, [
+        UserTokens.slack_channels_write(),
+        UserTokens.ms_teams_channels_write()
+      ]),
+      UserTokens.build_grant(%{type: :user, id: "user_1"}, [
+        UserTokens.message_read(),
+        UserTokens.message_update(),
+        UserTokens.message_delete(),
+        UserTokens.feed_read(),
+        UserTokens.feed_update(),
+        UserTokens.guide_read(),
+        UserTokens.guide_update(),
+        UserTokens.preference_center_read(),
+        UserTokens.schedule_read()
+      ])
+    ]
+
+    {:ok, token} = UserTokens.sign("user_1", signing_key: pem, grants: grants)
+
+    {claims, _} = verify!(jwk, token)
+
+    assert claims["grants"] == %{
+             "https://api.knock.app/v1/objects/$tenants/t1" => %{
+               "slack/channels_write" => [],
+               "ms_teams/channels_write" => []
+             },
+             "https://api.knock.app/v1/users/user_1" => %{
+               "message/read" => [],
+               "message/update" => [],
+               "message/delete" => [],
+               "feed/read" => [],
+               "feed/update" => [],
+               "guide/read" => [],
+               "guide/update" => [],
+               "preference_center/read" => [],
+               "schedule/read" => []
+             }
+           }
+  end
+
+  test "includes the user, preference and object grants", %{jwk: jwk, pem: pem} do
+    grants = [
+      UserTokens.build_grant(%{type: :user, id: "user_1"}, [
+        UserTokens.user_read(),
+        UserTokens.user_write(),
+        UserTokens.user_feed_write(),
+        UserTokens.user_guide_read(),
+        UserTokens.user_guide_write(),
+        UserTokens.preferences_read(),
+        UserTokens.preferences_write()
+      ]),
+      UserTokens.build_grant(%{type: :object, collection: "projects", id: "p1"}, [
+        UserTokens.preferences_read(),
+        UserTokens.preferences_write(),
+        UserTokens.object_read(),
+        UserTokens.object_write()
+      ])
+    ]
+
+    {:ok, token} = UserTokens.sign("user_1", signing_key: pem, grants: grants)
+
+    {claims, _} = verify!(jwk, token)
+
+    assert claims["grants"] == %{
+             "https://api.knock.app/v1/users/user_1" => %{
+               "user/read" => [],
+               "user/write" => [],
+               "user/feed_write" => [],
+               "user/guide_read" => [],
+               "user/guide_write" => [],
+               "preferences/read" => [],
+               "preferences/write" => []
+             },
+             "https://api.knock.app/v1/objects/projects/p1" => %{
+               "preferences/read" => [],
+               "preferences/write" => [],
+               "object/read" => [],
+               "object/write" => []
+             }
+           }
+  end
+
+  test "sets the grants version", %{jwk: jwk, pem: pem} do
+    for version <- [1, 2] do
+      {:ok, token} = UserTokens.sign("user_1", signing_key: pem, grants_version: version)
+
+      {claims, _} = verify!(jwk, token)
+      assert claims["grants_version"] == version
+    end
+  end
+
+  test "raises for an unsupported grants version", %{pem: pem} do
+    for version <- [0, 3, "2"] do
+      assert_raise ArgumentError, ~r/unsupported :grants_version/, fn ->
+        UserTokens.sign("user_1", signing_key: pem, grants_version: version)
+      end
+    end
+  end
+
+  test "sets explicit grants only when true", %{jwk: jwk, pem: pem} do
+    {:ok, token} = UserTokens.sign("user_1", signing_key: pem, explicit_grants: true)
+    {claims, _} = verify!(jwk, token)
+    assert claims["explicit_grants"] == true
+
+    {:ok, token} = UserTokens.sign("user_1", signing_key: pem, explicit_grants: false)
+    {claims, _} = verify!(jwk, token)
+    refute Map.has_key?(claims, "explicit_grants")
   end
 
   test "build_grant/2" do

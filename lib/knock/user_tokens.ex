@@ -18,9 +18,10 @@ defmodule Knock.UserTokens do
   {:ok, token} =
     Knock.UserTokens.sign("user_1",
       expires_in_seconds: 60 * 60 * 24,
+      grants_version: 2,
       grants: [
-        Knock.UserTokens.build_grant(%{type: :object, collection: "projects", id: "p1"}, [
-          Knock.UserTokens.slack_channels_read()
+        Knock.UserTokens.build_grant(%{type: :tenant, id: "t1"}, [
+          Knock.UserTokens.slack_channels_write()
         ])
       ]
     )
@@ -32,6 +33,7 @@ defmodule Knock.UserTokens do
   @signing_key_env_var "KNOCK_SIGNING_KEY"
   @api_base_url "https://api.knock.app/v1"
   @default_expires_in_seconds 60 * 60
+  @grants_versions [1, 2]
   @base64_pem_prefix "LS0tLS1CRUdJTi"
 
   @typedoc """
@@ -54,15 +56,31 @@ defmodule Knock.UserTokens do
           {:signing_key, String.t()}
           | {:expires_in_seconds, pos_integer()}
           | {:grants, [grant()]}
+          | {:grants_version, 1 | 2}
+          | {:explicit_grants, boolean()}
           | {:generate_jti, boolean()}
 
   @doc "Grant to read the Slack channels available to an entity"
   @spec slack_channels_read() :: String.t()
   def slack_channels_read, do: "slack/channels_read"
 
+  @doc """
+  Grant to connect and disconnect Slack for an entity, and to read its Slack channels.
+  Required for connecting and disconnecting from grants version 2.
+  """
+  @spec slack_channels_write() :: String.t()
+  def slack_channels_write, do: "slack/channels_write"
+
   @doc "Grant to read the Microsoft Teams channels available to an entity"
   @spec ms_teams_channels_read() :: String.t()
   def ms_teams_channels_read, do: "ms_teams/channels_read"
+
+  @doc """
+  Grant to connect and disconnect Microsoft Teams for an entity, and to read its Microsoft
+  Teams channels. Required for connecting and disconnecting from grants version 2.
+  """
+  @spec ms_teams_channels_write() :: String.t()
+  def ms_teams_channels_write, do: "ms_teams/channels_write"
 
   @doc "Grant to read an entity's channel data"
   @spec channel_data_read() :: String.t()
@@ -72,9 +90,81 @@ defmodule Knock.UserTokens do
   @spec channel_data_write() :: String.t()
   def channel_data_write, do: "channel_data/write"
 
+  @doc "Grant to read a user's profile"
+  @spec user_read() :: String.t()
+  def user_read, do: "user/read"
+
+  @doc "Grant to update a user's profile"
+  @spec user_write() :: String.t()
+  def user_write, do: "user/write"
+
   @doc "Grant to read a user's feed"
   @spec user_feed_read() :: String.t()
   def user_feed_read, do: "user/feed_read"
+
+  @doc "Grant to update the status of items in a user's feed, such as marking them as read"
+  @spec user_feed_write() :: String.t()
+  def user_feed_write, do: "user/feed_write"
+
+  @doc "Grant to read a user's guides"
+  @spec user_guide_read() :: String.t()
+  def user_guide_read, do: "user/guide_read"
+
+  @doc "Grant to update the status of a user's guides, such as marking them as seen"
+  @spec user_guide_write() :: String.t()
+  def user_guide_write, do: "user/guide_write"
+
+  @doc "Grant to read a user's or object's preferences"
+  @spec preferences_read() :: String.t()
+  def preferences_read, do: "preferences/read"
+
+  @doc "Grant to write a user's or object's preferences"
+  @spec preferences_write() :: String.t()
+  def preferences_write, do: "preferences/write"
+
+  @doc "Grant to read an object"
+  @spec object_read() :: String.t()
+  def object_read, do: "object/read"
+
+  @doc "Grant to update an object"
+  @spec object_write() :: String.t()
+  def object_write, do: "object/write"
+
+  @doc "Grant to read a user's feed. The newer name for `user_feed_read/0`"
+  @spec feed_read() :: String.t()
+  def feed_read, do: "feed/read"
+
+  @doc "Grant to update the status of items in a user's feed. The newer name for `user_feed_write/0`"
+  @spec feed_update() :: String.t()
+  def feed_update, do: "feed/update"
+
+  @doc "Grant to read a user's guides. The newer name for `user_guide_read/0`"
+  @spec guide_read() :: String.t()
+  def guide_read, do: "guide/read"
+
+  @doc "Grant to update the status of a user's guides. The newer name for `user_guide_write/0`"
+  @spec guide_update() :: String.t()
+  def guide_update, do: "guide/update"
+
+  @doc "Grant to read a user's messages on every channel"
+  @spec message_read() :: String.t()
+  def message_read, do: "message/read"
+
+  @doc "Grant to update the status of a user's messages"
+  @spec message_update() :: String.t()
+  def message_update, do: "message/update"
+
+  @doc "Grant to delete a user's messages"
+  @spec message_delete() :: String.t()
+  def message_delete, do: "message/delete"
+
+  @doc "Grant to read the preference center config for a user"
+  @spec preference_center_read() :: String.t()
+  def preference_center_read, do: "preference_center/read"
+
+  @doc "Grant to read a user's schedules"
+  @spec schedule_read() :: String.t()
+  def schedule_read, do: "schedule/read"
 
   @doc """
   Builds a grant of the given permissions on an entity (a user, tenant or object), to be
@@ -94,6 +184,12 @@ defmodule Knock.UserTokens do
     Defaults to the `KNOCK_SIGNING_KEY` environment variable
   * `:expires_in_seconds` - how long the token is valid for (defaults to 1 hour)
   * `:grants` - list of grants built with `build_grant/2`
+  * `:grants_version` - the version of the grant rules that Knock applies to the token, `1` or
+    `2`. On version 2, connecting and disconnecting Slack or Microsoft Teams requires
+    `slack_channels_write/0` or `ms_teams_channels_write/0`. When not given, Knock uses its
+    default version. Raises an `ArgumentError` for any other value
+  * `:explicit_grants` - when true, limits the token to the access listed in `:grants`.
+    Otherwise, the token can access everything that belongs to the user (defaults to false)
   * `:generate_jti` - when true, adds a unique `jti` claim to the token
   """
   @spec sign(String.t(), [sign_option()]) ::
@@ -112,6 +208,8 @@ defmodule Knock.UserTokens do
           "exp" => now + Keyword.get(options, :expires_in_seconds, @default_expires_in_seconds)
         }
         |> maybe_put_grants(Keyword.get(options, :grants))
+        |> maybe_put_grants_version(Keyword.get(options, :grants_version))
+        |> maybe_put_explicit_grants(Keyword.get(options, :explicit_grants, false))
         |> maybe_put_jti(Keyword.get(options, :generate_jti, false))
 
       {_, token} =
@@ -169,6 +267,19 @@ defmodule Knock.UserTokens do
 
     Map.put(claims, "grants", merged)
   end
+
+  defp maybe_put_grants_version(claims, nil), do: claims
+
+  defp maybe_put_grants_version(claims, version) when version in @grants_versions,
+    do: Map.put(claims, "grants_version", version)
+
+  defp maybe_put_grants_version(_claims, version) do
+    raise ArgumentError,
+          "unsupported :grants_version #{inspect(version)}, expected one of #{inspect(@grants_versions)}"
+  end
+
+  defp maybe_put_explicit_grants(claims, true), do: Map.put(claims, "explicit_grants", true)
+  defp maybe_put_explicit_grants(claims, _), do: claims
 
   defp maybe_put_jti(claims, true), do: Map.put(claims, "jti", uuid4())
   defp maybe_put_jti(claims, _), do: claims

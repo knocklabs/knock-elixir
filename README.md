@@ -214,15 +214,34 @@ passed explicitly:
 ```elixir
 {:ok, token} = Knock.UserTokens.sign("jhammond")
 
-# With a custom expiry and grants, e.g. for Slack channel pickers
+# With a custom expiry and grants, e.g. for connecting Slack and picking channels.
+# On grants version 2, connecting and disconnecting Slack or Microsoft Teams needs a write grant.
 {:ok, token} =
   Knock.UserTokens.sign("jhammond",
     signing_key: System.get_env("KNOCK_SIGNING_KEY"),
     expires_in_seconds: 60 * 60 * 24,
+    grants_version: 2,
     grants: [
+      Knock.UserTokens.build_grant(%{type: :tenant, id: "jurassic-park"}, [
+        Knock.UserTokens.slack_channels_write()
+      ]),
       Knock.UserTokens.build_grant(%{type: :object, collection: "projects", id: "p1"}, [
-        Knock.UserTokens.slack_channels_read(),
-        Knock.UserTokens.channel_data_read()
+        Knock.UserTokens.channel_data_read(),
+        Knock.UserTokens.channel_data_write()
+      ])
+    ]
+  )
+
+# Limit the token to the grants you list. By default, a token can access everything
+# that belongs to its user.
+{:ok, token} =
+  Knock.UserTokens.sign("jhammond",
+    explicit_grants: true,
+    grants: [
+      Knock.UserTokens.build_grant(%{type: :user, id: "jhammond"}, [
+        Knock.UserTokens.feed_read(),
+        Knock.UserTokens.feed_update(),
+        Knock.UserTokens.message_read()
       ])
     ]
   )
