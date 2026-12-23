@@ -95,20 +95,20 @@ defmodule Knock.UserTokens do
   def user_feed_read, do: "user/feed_read"
 
   @doc "Grant to read a user's messages on every channel"
-  @spec messages_read() :: String.t()
-  def messages_read, do: "messages/read"
+  @spec message_read() :: String.t()
+  def message_read, do: "message/read"
 
   @doc "Grant to update the status of a user's messages, and to delete them"
-  @spec messages_update() :: String.t()
-  def messages_update, do: "messages/update"
+  @spec message_update() :: String.t()
+  def message_update, do: "message/update"
 
   @doc "Grant to read the preference center config for a user"
   @spec preference_center_read() :: String.t()
   def preference_center_read, do: "preference_center/read"
 
   @doc "Grant to read a user's schedules"
-  @spec schedules_read() :: String.t()
-  def schedules_read, do: "schedules/read"
+  @spec schedule_read() :: String.t()
+  def schedule_read, do: "schedule/read"
 
   @doc """
   Builds a grant of the given permissions on an entity (a user, tenant or object), to be

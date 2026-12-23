@@ -97,10 +97,10 @@ defmodule Knock.UserTokensTest do
         UserTokens.ms_teams_channels_write()
       ]),
       UserTokens.build_grant(%{type: :user, id: "user_1"}, [
-        UserTokens.messages_read(),
-        UserTokens.messages_update(),
+        UserTokens.message_read(),
+        UserTokens.message_update(),
         UserTokens.preference_center_read(),
-        UserTokens.schedules_read()
+        UserTokens.schedule_read()
       ])
     ]
 
@@ -114,10 +114,10 @@ defmodule Knock.UserTokensTest do
                "ms_teams/channels_write" => []
              },
              "https://api.knock.app/v1/users/user_1" => %{
-               "messages/read" => [],
-               "messages/update" => [],
+               "message/read" => [],
+               "message/update" => [],
                "preference_center/read" => [],
-               "schedules/read" => []
+               "schedule/read" => []
              }
            }
   end
