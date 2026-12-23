@@ -96,7 +96,10 @@ defmodule Knock.UserTokensTest do
         UserTokens.slack_channels_write(),
         UserTokens.ms_teams_channels_write()
       ]),
-      UserTokens.build_grant(%{type: :user, id: "user_1"}, [UserTokens.user_message_read()])
+      UserTokens.build_grant(%{type: :user, id: "user_1"}, [
+        UserTokens.user_message_read(),
+        UserTokens.user_message_update()
+      ])
     ]
 
     {:ok, token} = UserTokens.sign("user_1", signing_key: pem, grants: grants)
@@ -108,7 +111,10 @@ defmodule Knock.UserTokensTest do
                "slack/channels_write" => [],
                "ms_teams/channels_write" => []
              },
-             "https://api.knock.app/v1/users/user_1" => %{"user/message_read" => []}
+             "https://api.knock.app/v1/users/user_1" => %{
+               "user/message_read" => [],
+               "user/message_update" => []
+             }
            }
   end
 

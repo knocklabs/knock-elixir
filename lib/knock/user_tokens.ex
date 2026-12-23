@@ -98,6 +98,10 @@ defmodule Knock.UserTokens do
   @spec user_message_read() :: String.t()
   def user_message_read, do: "user/message_read"
 
+  @doc "Grant to update the status of a user's messages, and to delete them"
+  @spec user_message_update() :: String.t()
+  def user_message_update, do: "user/message_update"
+
   @doc """
   Builds a grant of the given permissions on an entity (a user, tenant or object), to be
   passed in the `:grants` option of `sign/2`.
