@@ -240,6 +240,7 @@ passed explicitly:
     grants: [
       Knock.UserTokens.build_grant(%{type: :user, id: "jhammond"}, [
         Knock.UserTokens.user_feed_read(),
+        Knock.UserTokens.user_feed_write(),
         Knock.UserTokens.message_read()
       ])
     ]

@@ -90,9 +90,45 @@ defmodule Knock.UserTokens do
   @spec channel_data_write() :: String.t()
   def channel_data_write, do: "channel_data/write"
 
+  @doc "Grant to read a user's profile"
+  @spec user_read() :: String.t()
+  def user_read, do: "user/read"
+
+  @doc "Grant to update a user's profile"
+  @spec user_write() :: String.t()
+  def user_write, do: "user/write"
+
   @doc "Grant to read a user's feed"
   @spec user_feed_read() :: String.t()
   def user_feed_read, do: "user/feed_read"
+
+  @doc "Grant to update the status of items in a user's feed, such as marking them as read"
+  @spec user_feed_write() :: String.t()
+  def user_feed_write, do: "user/feed_write"
+
+  @doc "Grant to read a user's guides"
+  @spec user_guide_read() :: String.t()
+  def user_guide_read, do: "user/guide_read"
+
+  @doc "Grant to update the status of a user's guides, such as marking them as seen"
+  @spec user_guide_write() :: String.t()
+  def user_guide_write, do: "user/guide_write"
+
+  @doc "Grant to read a user's or object's preferences"
+  @spec preferences_read() :: String.t()
+  def preferences_read, do: "preferences/read"
+
+  @doc "Grant to write a user's or object's preferences"
+  @spec preferences_write() :: String.t()
+  def preferences_write, do: "preferences/write"
+
+  @doc "Grant to read an object"
+  @spec object_read() :: String.t()
+  def object_read, do: "object/read"
+
+  @doc "Grant to update an object"
+  @spec object_write() :: String.t()
+  def object_write, do: "object/write"
 
   @doc "Grant to read a user's messages on every channel"
   @spec message_read() :: String.t()

@@ -122,6 +122,48 @@ defmodule Knock.UserTokensTest do
            }
   end
 
+  test "includes the user, preference and object grants", %{jwk: jwk, pem: pem} do
+    grants = [
+      UserTokens.build_grant(%{type: :user, id: "user_1"}, [
+        UserTokens.user_read(),
+        UserTokens.user_write(),
+        UserTokens.user_feed_write(),
+        UserTokens.user_guide_read(),
+        UserTokens.user_guide_write(),
+        UserTokens.preferences_read(),
+        UserTokens.preferences_write()
+      ]),
+      UserTokens.build_grant(%{type: :object, collection: "projects", id: "p1"}, [
+        UserTokens.preferences_read(),
+        UserTokens.preferences_write(),
+        UserTokens.object_read(),
+        UserTokens.object_write()
+      ])
+    ]
+
+    {:ok, token} = UserTokens.sign("user_1", signing_key: pem, grants: grants)
+
+    {claims, _} = verify!(jwk, token)
+
+    assert claims["grants"] == %{
+             "https://api.knock.app/v1/users/user_1" => %{
+               "user/read" => [],
+               "user/write" => [],
+               "user/feed_write" => [],
+               "user/guide_read" => [],
+               "user/guide_write" => [],
+               "preferences/read" => [],
+               "preferences/write" => []
+             },
+             "https://api.knock.app/v1/objects/projects/p1" => %{
+               "preferences/read" => [],
+               "preferences/write" => [],
+               "object/read" => [],
+               "object/write" => []
+             }
+           }
+  end
+
   test "sets the grants version", %{jwk: jwk, pem: pem} do
     for version <- [1, 2] do
       {:ok, token} = UserTokens.sign("user_1", signing_key: pem, grants_version: version)
